@@ -75,7 +75,7 @@ export function validateModelInputs(
     throw new Error(`Extend mode requires a prompt for ${config.displayName}`)
   }
 
-  if (config.videoProfile === "gemini_omni") {
+  if (config.videoProfile === "gemini_omni" && config.supportsLastFrame !== true) {
     const imageCount = inputs.filter((input) => input.type === "image").length
     const videoCount = inputs.filter((input) => input.type === "video").length
     if (videoCount === 0 && imageCount > 1) {

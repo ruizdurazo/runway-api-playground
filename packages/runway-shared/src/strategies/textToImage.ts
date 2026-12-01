@@ -23,9 +23,9 @@ export const textToImageStrategy: GenerationStrategy = {
 
     const createParams: Record<string, unknown> = {
       model: effectiveModel,
-      promptText,
-      ratio,
     }
+    if (promptText) createParams.promptText = promptText
+    if (modelDef.ratios.length > 0 && ratio) createParams.ratio = ratio
 
     if (referenceImages.length > 0) {
       createParams.referenceImages = await Promise.all(
@@ -36,8 +36,8 @@ export const textToImageStrategy: GenerationStrategy = {
       )
     }
 
-    if (additionalParams) {
-      for (const key of ["outputCount", "quality", "background", "seed"] as const) {
+    if (additionalParams && modelDef.additionalParams) {
+      for (const key of Object.keys(modelDef.additionalParams)) {
         if (additionalParams[key] !== undefined) {
           createParams[key] = additionalParams[key]
         }

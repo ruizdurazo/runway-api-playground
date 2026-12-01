@@ -57,6 +57,82 @@ function seedanceModel(options: {
   })
 }
 
+function imageModel(options: {
+  displayName: string
+  creditsPerUnit: number
+  promptMaxLength: number
+  maxImages: number
+  minImages?: number
+  tagsAllowed?: boolean
+  promptRequired?: boolean
+  ratios: readonly string[]
+  additionalParams?: ModelDefinition["additionalParams"]
+}): ModelDefinition {
+  return defineModel({
+    displayName: options.displayName,
+    endpoint: "text_to_image",
+    category: "image",
+    creditsPerUnit: options.creditsPerUnit,
+    creditUnit: "image",
+    generationTypes: ["image"],
+    prompt: {
+      required: options.promptRequired !== false,
+      maxLength: options.promptMaxLength,
+    },
+    inputs: {
+      kind: "standard",
+      type: "image",
+      minCount: options.minImages ?? 0,
+      maxCount: options.maxImages,
+      tagsAllowed: options.tagsAllowed === true,
+      positionsRequired: false,
+      allowedFileTypes: ["image/*"],
+    },
+    ratios: options.ratios,
+    ...(options.additionalParams
+      ? { additionalParams: options.additionalParams }
+      : {}),
+  })
+}
+
+function klingFrameModel(options: {
+  displayName: string
+  creditsPerUnit: number
+  ratios: readonly string[]
+  duration: { default: number; options?: readonly number[]; min?: number; max?: number }
+  audio?: boolean
+  promptRequired?: boolean
+}): ModelDefinition {
+  return defineModel({
+    displayName: options.displayName,
+    endpoint: "image_to_video",
+    textOnlyEndpoint: "text_to_video",
+    videoProfile: "kling",
+    category: "video",
+    creditsPerUnit: options.creditsPerUnit,
+    creditUnit: "second",
+    generationTypes: ["video"],
+    prompt: options.promptRequired
+      ? { required: true, maxLength: 2500 }
+      : { required: false, requiredWithoutInputs: true, maxLength: 2500 },
+    inputs: {
+      kind: "standard",
+      type: "image",
+      minCount: 0,
+      maxCount: 2,
+      tagsAllowed: false,
+      positionsRequired: true,
+      allowedFileTypes: ["image/*"],
+    },
+    ratios: options.ratios,
+    supportsLastFrame: true,
+    additionalParams: {
+      duration: options.duration,
+      ...(options.audio ? { audio: { default: true } } : {}),
+    },
+  })
+}
+
 const DURATION_2_TO_10 = [
   2, 3, 4, 5, 6, 7, 8, 9, 10,
 ] as const satisfies readonly number[]
@@ -107,6 +183,90 @@ const SEEDANCE_2_RATIOS = [
   "3840:2880",
   "3840:3840",
   "2880:3840",
+] as const
+
+const SEEDANCE_25_FLASH_RATIOS = [
+  "1280:720",
+  "720:1280",
+  "960:960",
+  "1112:834",
+  "834:1112",
+  "1470:630",
+  "992:432",
+  "854:480",
+  "752:560",
+  "640:640",
+  "560:752",
+  "480:854",
+] as const
+
+const GEMINI_OMNI_NEXT_RATIOS = [
+  "1280:720",
+  "720:1280",
+  "1920:1080",
+  "1080:1920",
+  "3840:2160",
+  "2160:3840",
+  "640:360",
+  "360:640",
+] as const
+
+const KLING_25_RATIOS = [
+  "1920:1080",
+  "1080:1920",
+  "1440:1440",
+  "1280:720",
+  "720:1280",
+  "720:720",
+] as const
+
+const KLING_720_RATIOS = ["1280:720", "720:1280", "960:960"] as const
+const KLING_1080_RATIOS = ["1920:1080", "1080:1920", "1440:1440"] as const
+const KLING_4K_RATIOS = ["3840:2160", "2160:3840", "2880:2880"] as const
+
+const KLING_4_RATIOS = [
+  "1280:720",
+  "720:1280",
+  "1920:1080",
+  "1080:1920",
+  "1440:1440",
+  "940:940",
+  "1460:624",
+  "2200:940",
+  "auto_720p",
+  "auto_1080p",
+] as const
+
+const KLING_4_FLASH_RATIOS = [
+  "1280:720",
+  "720:1280",
+  "960:960",
+  "1464:628",
+  "auto_720p",
+] as const
+
+const GROK_LITE_RATIOS = [
+  "1280:720",
+  "720:1280",
+  "1904:1072",
+  "1072:1904",
+  "1424:1424",
+  "1648:1232",
+  "1232:1648",
+  "1744:1152",
+  "1152:1744",
+  "848:480",
+  "480:848",
+  "480:480",
+  "640:480",
+  "480:640",
+  "720:480",
+  "480:720",
+  "720:720",
+  "960:720",
+  "720:960",
+  "1088:720",
+  "720:1088",
 ] as const
 
 const SEEDANCE_2_FAST_RATIOS = [
@@ -419,6 +579,17 @@ export const MODEL_REGISTRY = {
     withMode: true,
   }),
 
+  seedance2_5_flash: seedanceModel({
+    displayName: "Seedance 2.5 Flash",
+    creditsPerUnit: 13,
+    promptMaxLength: 15000,
+    durationMax: 30,
+    ratios: SEEDANCE_25_FLASH_RATIOS,
+    maxImages: 10,
+    maxVideos: 5,
+    withMode: true,
+  }),
+
   seedance2: seedanceModel({
     displayName: "Seedance 2.0",
     creditsPerUnit: 36,
@@ -456,6 +627,37 @@ export const MODEL_REGISTRY = {
     videoProfile: "wan",
     category: "video",
     creditsPerUnit: 10,
+    creditUnit: "second",
+    generationTypes: ["video"],
+    prompt: { required: true, maxLength: 20000 },
+    inputs: {
+      kind: "standard",
+      type: "media",
+      minCount: 0,
+      maxCount: 15,
+      maxImages: 10,
+      maxVideos: 5,
+      tagsAllowed: false,
+      positionsRequired: false,
+      flexibleImageRole: true,
+      allowedFileTypes: ["image/*", "video/*"],
+    },
+    ratios: WAN_RATIOS,
+    keyframeRatios: ["auto_480p", "auto_720p", "auto_1080p"],
+    supportsLastFrame: true,
+    additionalParams: {
+      duration: { default: 5, min: 2, max: 30 },
+      audio: { default: true },
+    },
+  }),
+
+  wan3_prime: defineModel({
+    displayName: "WAN 3.0 Prime",
+    endpoint: "image_to_video",
+    textOnlyEndpoint: "text_to_video",
+    videoProfile: "wan",
+    category: "video",
+    creditsPerUnit: 7,
     creditUnit: "second",
     generationTypes: ["video"],
     prompt: { required: true, maxLength: 20000 },
@@ -534,6 +736,31 @@ export const MODEL_REGISTRY = {
     additionalParams: {
       duration: { default: 6, min: 1, max: 15 },
       resolution: { default: "720p", options: ["480p", "720p", "1080p"] },
+    },
+  }),
+
+  grok_imagine_1_5_lite: defineModel({
+    displayName: "Grok Imagine 1.5 Lite",
+    endpoint: "image_to_video",
+    textOnlyEndpoint: "text_to_video",
+    videoProfile: "grok",
+    category: "video",
+    creditsPerUnit: 2,
+    creditUnit: "second",
+    generationTypes: ["video"],
+    prompt: { required: false, requiredWithoutInputs: true, maxLength: 2500 },
+    inputs: {
+      kind: "standard",
+      type: "image",
+      minCount: 0,
+      maxCount: 1,
+      tagsAllowed: false,
+      positionsRequired: true,
+      allowedFileTypes: ["image/*"],
+    },
+    ratios: GROK_LITE_RATIOS,
+    additionalParams: {
+      duration: { default: 6, min: 1, max: 15 },
     },
   }),
 
@@ -626,6 +853,252 @@ export const MODEL_REGISTRY = {
     ratios: ["1280:720", "720:1280"],
     additionalParams: {
       duration: { default: 5, min: 3, max: 10 },
+    },
+  }),
+
+  "gemini_omni_flash_1.1": defineModel({
+    displayName: "Gemini Omni Flash 1.1",
+    endpoint: "image_to_video",
+    textOnlyEndpoint: "text_to_video",
+    videoEndpoint: "video_to_video",
+    videoProfile: "gemini_omni",
+    category: "video",
+    creditsPerUnit: 3,
+    creditUnit: "second",
+    generationTypes: ["video"],
+    prompt: { required: true, maxLength: 4000 },
+    inputs: {
+      kind: "standard",
+      type: "media",
+      minCount: 0,
+      maxCount: 6,
+      maxImages: 5,
+      maxVideos: 1,
+      tagsAllowed: false,
+      positionsRequired: false,
+      flexibleImageRole: true,
+      allowedFileTypes: ["image/*", "video/*"],
+    },
+    ratios: GEMINI_OMNI_NEXT_RATIOS,
+    supportsLastFrame: true,
+    additionalParams: {
+      duration: { default: 5, min: 3, max: 10, allowAuto: true },
+      mode: { default: "reference", options: ["reference", "extend", "edit"] },
+    },
+  }),
+
+  "gemini_omni_flash_1.2": defineModel({
+    displayName: "Gemini Omni 1.2 Flash",
+    endpoint: "image_to_video",
+    textOnlyEndpoint: "text_to_video",
+    videoEndpoint: "video_to_video",
+    videoProfile: "gemini_omni",
+    category: "video",
+    creditsPerUnit: 2,
+    creditUnit: "second",
+    generationTypes: ["video"],
+    prompt: { required: true, maxLength: 4000 },
+    inputs: {
+      kind: "standard",
+      type: "media",
+      minCount: 0,
+      maxCount: 6,
+      maxImages: 5,
+      maxVideos: 1,
+      tagsAllowed: false,
+      positionsRequired: false,
+      flexibleImageRole: true,
+      allowedFileTypes: ["image/*", "video/*"],
+    },
+    ratios: GEMINI_OMNI_NEXT_RATIOS,
+    supportsLastFrame: true,
+    additionalParams: {
+      duration: { default: 5, min: 3, max: 15, allowAuto: true },
+      mode: { default: "reference", options: ["reference", "extend", "edit"] },
+    },
+  }),
+
+  "kling2.5_turbo_pro": klingFrameModel({
+    displayName: "Kling 2.5 Turbo Pro",
+    creditsPerUnit: 12,
+    ratios: KLING_25_RATIOS,
+    duration: { default: 5, options: [5, 10] },
+    promptRequired: true,
+  }),
+
+  "kling3.0_standard": klingFrameModel({
+    displayName: "Kling 3.0 Standard",
+    creditsPerUnit: 9,
+    ratios: KLING_720_RATIOS,
+    duration: { default: 5, min: 3, max: 15 },
+    audio: true,
+  }),
+
+  "kling3.0_pro": klingFrameModel({
+    displayName: "Kling 3.0 Pro",
+    creditsPerUnit: 12,
+    ratios: KLING_1080_RATIOS,
+    duration: { default: 5, min: 3, max: 15 },
+    audio: true,
+  }),
+
+  "kling3.0_4k": klingFrameModel({
+    displayName: "Kling 3.0 4K",
+    creditsPerUnit: 43,
+    ratios: KLING_4K_RATIOS,
+    duration: { default: 5, min: 3, max: 15 },
+    audio: true,
+  }),
+
+  klingO3_standard: defineModel({
+    displayName: "Kling O3 Standard",
+    endpoint: "image_to_video",
+    textOnlyEndpoint: "text_to_video",
+    videoEndpoint: "video_to_video",
+    videoProfile: "kling_omni",
+    category: "video",
+    creditsPerUnit: 13,
+    creditUnit: "second",
+    generationTypes: ["video"],
+    prompt: { required: true, maxLength: 2500 },
+    inputs: {
+      kind: "standard",
+      type: "media",
+      minCount: 0,
+      maxCount: 8,
+      maxImages: 7,
+      maxVideos: 1,
+      tagsAllowed: false,
+      positionsRequired: false,
+      flexibleImageRole: true,
+      allowedFileTypes: ["image/*", "video/*"],
+    },
+    ratios: KLING_720_RATIOS,
+    supportsLastFrame: true,
+    additionalParams: {
+      duration: { default: 5, min: 3, max: 15 },
+      audio: { default: true },
+    },
+  }),
+
+  klingO3_pro: defineModel({
+    displayName: "Kling O3 Pro",
+    endpoint: "image_to_video",
+    textOnlyEndpoint: "text_to_video",
+    videoEndpoint: "video_to_video",
+    videoProfile: "kling_omni",
+    category: "video",
+    creditsPerUnit: 17,
+    creditUnit: "second",
+    generationTypes: ["video"],
+    prompt: { required: true, maxLength: 2500 },
+    inputs: {
+      kind: "standard",
+      type: "media",
+      minCount: 0,
+      maxCount: 8,
+      maxImages: 7,
+      maxVideos: 1,
+      tagsAllowed: false,
+      positionsRequired: false,
+      flexibleImageRole: true,
+      allowedFileTypes: ["image/*", "video/*"],
+    },
+    ratios: KLING_1080_RATIOS,
+    supportsLastFrame: true,
+    additionalParams: {
+      duration: { default: 5, min: 3, max: 15 },
+      audio: { default: true },
+    },
+  }),
+
+  klingO3_4k: defineModel({
+    displayName: "Kling O3 4K",
+    endpoint: "image_to_video",
+    textOnlyEndpoint: "text_to_video",
+    videoEndpoint: "video_to_video",
+    videoProfile: "kling_omni",
+    category: "video",
+    creditsPerUnit: 43,
+    creditUnit: "second",
+    generationTypes: ["video"],
+    prompt: { required: true, maxLength: 2500 },
+    inputs: {
+      kind: "standard",
+      type: "media",
+      minCount: 0,
+      maxCount: 8,
+      maxImages: 7,
+      maxVideos: 1,
+      tagsAllowed: false,
+      positionsRequired: false,
+      flexibleImageRole: true,
+      allowedFileTypes: ["image/*", "video/*"],
+    },
+    ratios: KLING_4K_RATIOS,
+    supportsLastFrame: true,
+    additionalParams: {
+      duration: { default: 5, min: 3, max: 15 },
+      audio: { default: true },
+    },
+  }),
+
+  kling_4: defineModel({
+    displayName: "Kling 4.0",
+    endpoint: "image_to_video",
+    textOnlyEndpoint: "text_to_video",
+    videoEndpoint: "video_to_video",
+    videoProfile: "kling4",
+    category: "video",
+    creditsPerUnit: 16,
+    creditUnit: "second",
+    generationTypes: ["video"],
+    prompt: { required: true, maxLength: 26000 },
+    inputs: {
+      kind: "standard",
+      type: "media",
+      minCount: 0,
+      maxCount: 15,
+      maxImages: 10,
+      maxVideos: 5,
+      tagsAllowed: false,
+      positionsRequired: false,
+      flexibleImageRole: true,
+      allowedFileTypes: ["image/*", "video/*"],
+    },
+    ratios: KLING_4_RATIOS,
+    supportsLastFrame: true,
+    additionalParams: {
+      duration: { default: 5, min: 3, max: 30 },
+    },
+  }),
+
+  kling_4_flash: defineModel({
+    displayName: "Kling 4.0 Flash",
+    endpoint: "image_to_video",
+    textOnlyEndpoint: "text_to_video",
+    videoEndpoint: "video_to_video",
+    videoProfile: "kling4",
+    category: "video",
+    creditsPerUnit: 9,
+    creditUnit: "second",
+    generationTypes: ["video"],
+    prompt: { required: true, maxLength: 26000 },
+    inputs: {
+      kind: "standard",
+      type: "media",
+      minCount: 0,
+      maxCount: 15,
+      maxImages: 10,
+      maxVideos: 5,
+      tagsAllowed: false,
+      positionsRequired: false,
+      flexibleImageRole: true,
+      allowedFileTypes: ["image/*", "video/*"],
+    },
+    ratios: KLING_4_FLASH_RATIOS,
+    additionalParams: {
+      duration: { default: 5, min: 3, max: 20 },
     },
   }),
 
@@ -1179,6 +1652,376 @@ export const MODEL_REGISTRY = {
       "4704:2016",
     ],
   }),
+
+  gpt_image_2_6_flare: imageModel({
+    displayName: "GPT Image 2.6 Flare",
+    creditsPerUnit: 2,
+    promptMaxLength: 32000,
+    maxImages: 16,
+    tagsAllowed: true,
+    ratios: GPT_IMAGE_RATIOS,
+    additionalParams: {
+      quality: { default: "high", options: ["low", "medium", "high"] },
+      reasoningEffort: { default: "high", options: ["low", "medium", "high"] },
+      background: { default: "auto", options: ["auto", "opaque", "transparent"] },
+    },
+  }),
+
+  gpt_image_2_6_sunburst: imageModel({
+    displayName: "GPT Image 2.6 Sunburst",
+    creditsPerUnit: 2,
+    promptMaxLength: 32000,
+    maxImages: 16,
+    tagsAllowed: true,
+    ratios: GPT_IMAGE_RATIOS,
+    additionalParams: {
+      quality: { default: "high", options: ["low", "medium", "high"] },
+      reasoningEffort: { default: "high", options: ["low", "medium", "high"] },
+      background: { default: "auto", options: ["auto", "opaque", "transparent"] },
+    },
+  }),
+
+  minimax_h3_image: imageModel({
+    displayName: "MiniMax H3 Image",
+    creditsPerUnit: 3,
+    promptMaxLength: 32000,
+    maxImages: 16,
+    ratios: [
+      "1024:1024",
+      "1152:928",
+      "928:1152",
+      "1184:896",
+      "896:1184",
+      "1248:832",
+      "832:1248",
+      "1376:768",
+      "768:1376",
+      "1440:736",
+      "736:1440",
+      "1568:672",
+      "672:1568",
+      "1760:576",
+      "576:1760",
+      "2048:2048",
+      "2304:1824",
+      "1824:2304",
+      "2368:1760",
+      "1760:2368",
+      "2496:1664",
+      "1664:2496",
+      "2720:1536",
+      "1536:2720",
+      "2912:1440",
+      "1440:2912",
+      "3136:1344",
+      "1344:3136",
+      "3552:1184",
+      "1184:3552",
+      "4096:4096",
+      "4576:3648",
+      "3648:4576",
+      "4736:3552",
+      "3552:4736",
+      "5024:3360",
+      "3360:5024",
+      "5472:3072",
+      "3072:5472",
+      "5792:2912",
+      "2912:5792",
+      "6272:2688",
+      "2688:6272",
+      "7104:2368",
+      "2368:7104",
+      "auto_1k",
+      "auto_2k",
+      "auto_4k",
+    ],
+    additionalParams: {
+      highspeed: { default: false },
+    },
+  }),
+
+  "nano_banana_2.1": imageModel({
+    displayName: "Nano Banana 2.1",
+    creditsPerUnit: 4,
+    promptMaxLength: 45000,
+    maxImages: 14,
+    tagsAllowed: true,
+    ratios: [
+      "1024:1024",
+      "848:1264",
+      "1264:848",
+      "896:1200",
+      "1200:896",
+      "928:1152",
+      "1152:928",
+      "768:1376",
+      "1376:768",
+      "1584:672",
+      "512:2064",
+      "2064:512",
+      "352:2928",
+      "2928:352",
+      "2048:2048",
+      "1696:2528",
+      "2528:1696",
+      "1792:2400",
+      "2400:1792",
+      "1856:2304",
+      "2304:1856",
+      "1536:2752",
+      "2752:1536",
+      "3168:1344",
+      "1024:4128",
+      "4128:1024",
+      "704:5856",
+      "5856:704",
+      "4096:4096",
+      "3392:5056",
+      "5056:3392",
+      "3584:4800",
+      "4800:3584",
+      "3712:4608",
+      "4608:3712",
+      "3072:5504",
+      "5504:3072",
+      "6336:2688",
+      "2048:8256",
+      "8256:2048",
+      "1408:11712",
+      "11712:1408",
+    ],
+    additionalParams: {
+      thinkingLevel: { default: "medium", options: ["minimal", "medium", "high"] },
+    },
+  }),
+
+  ideogram_4_5: imageModel({
+    displayName: "Ideogram 4.5",
+    creditsPerUnit: 8,
+    promptMaxLength: 10000,
+    maxImages: 5,
+    ratios: [
+      "1024:1024",
+      "1280:720",
+      "720:1280",
+      "1152:864",
+      "864:1152",
+      "1248:832",
+      "832:1248",
+      "1120:896",
+      "896:1120",
+      "1440:720",
+      "720:1440",
+      "2048:2048",
+      "2560:1440",
+      "1440:2560",
+      "2304:1728",
+      "1728:2304",
+      "2496:1664",
+      "1664:2496",
+      "2240:1792",
+      "1792:2240",
+      "2880:1440",
+      "1440:2880",
+      "1024:576",
+      "576:1024",
+      "1408:704",
+      "704:1408",
+      "auto",
+    ],
+    additionalParams: {
+      quality: { default: "high", options: ["very_low", "low", "medium", "high"] },
+    },
+  }),
+
+  ideogram_4_0: imageModel({
+    displayName: "Ideogram 4.0",
+    creditsPerUnit: 4,
+    promptMaxLength: 4000,
+    maxImages: 1,
+    ratios: [
+      "2048:2048",
+      "2560:1440",
+      "1440:2560",
+      "2304:1728",
+      "1728:2304",
+      "2496:1664",
+      "1664:2496",
+      "3072:1280",
+      "1280:3072",
+    ],
+    additionalParams: {
+      quality: { default: "medium", options: ["low", "medium", "high"] },
+    },
+  }),
+
+  ideogram_vector: imageModel({
+    displayName: "Ideogram Vector",
+    creditsPerUnit: 17,
+    promptMaxLength: 9500,
+    maxImages: 5,
+    ratios: ["auto"],
+    additionalParams: {
+      quality: { default: "medium", options: ["low", "medium", "high"] },
+    },
+  }),
+
+  "gemini_image3.1_flash_lite": imageModel({
+    displayName: "Gemini Image 3.1 Flash Lite",
+    creditsPerUnit: 4,
+    promptMaxLength: 45000,
+    maxImages: 14,
+    tagsAllowed: true,
+    ratios: [
+      "1024:1024",
+      "848:1264",
+      "1264:848",
+      "896:1200",
+      "1200:896",
+      "928:1152",
+      "1152:928",
+      "768:1376",
+      "1376:768",
+      "1584:672",
+    ],
+  }),
+
+  "seedream5.5": imageModel({
+    displayName: "Seedream 5.5",
+    creditsPerUnit: 2,
+    promptMaxLength: 4000,
+    maxImages: 10,
+    ratios: [
+      "1024:1024",
+      "1152:864",
+      "864:1152",
+      "1424:800",
+      "800:1424",
+      "1248:832",
+      "832:1248",
+      "1568:672",
+      "1536:1536",
+      "1792:1344",
+      "1344:1792",
+      "2048:1152",
+      "1152:2048",
+      "1872:1248",
+      "1248:1872",
+      "2352:1008",
+      "2048:2048",
+      "2368:1776",
+      "1776:2368",
+      "2816:1584",
+      "1584:2816",
+      "2496:1664",
+      "1664:2496",
+      "3136:1344",
+      "auto_1k",
+      "auto_1.5k",
+      "auto_2k",
+    ],
+  }),
+
+  "seedream5.5_layers": imageModel({
+    displayName: "Seedream 5.5 Layers",
+    creditsPerUnit: 2,
+    promptMaxLength: 4000,
+    promptRequired: false,
+    minImages: 1,
+    maxImages: 1,
+    ratios: [],
+    additionalParams: {
+      resolution: { default: "auto", options: ["auto", "1k", "1.5k", "2k"] },
+    },
+  }),
+
+  seedream5_pro_layers: imageModel({
+    displayName: "Seedream 5 Pro Layers",
+    creditsPerUnit: 3,
+    promptMaxLength: 4000,
+    promptRequired: false,
+    minImages: 1,
+    maxImages: 1,
+    ratios: [],
+    additionalParams: {
+      resolution: { default: "auto", options: ["auto", "1k", "1.5k", "2k"] },
+    },
+  }),
+
+  seedream5_flash: imageModel({
+    displayName: "Seedream 5 Flash",
+    creditsPerUnit: 2,
+    promptMaxLength: 4000,
+    maxImages: 10,
+    ratios: [
+      "1024:1024",
+      "1184:896",
+      "896:1184",
+      "1376:768",
+      "768:1376",
+      "1248:832",
+      "832:1248",
+      "1568:672",
+      "2048:2048",
+      "2304:1728",
+      "1728:2304",
+      "2848:1600",
+      "1600:2848",
+      "2496:1664",
+      "1664:2496",
+      "3136:1344",
+      "auto_1k",
+      "auto_2k",
+    ],
+  }),
+
+  bria_fibo_1_5: imageModel({
+    displayName: "FIBO 1.5",
+    creditsPerUnit: 5,
+    promptMaxLength: 10000,
+    maxImages: 1,
+    ratios: [
+      "1024:1024",
+      "768:1152",
+      "1152:768",
+      "768:1024",
+      "1024:768",
+      "768:960",
+      "960:768",
+      "576:1024",
+      "1024:576",
+      "2048:2048",
+      "1536:2304",
+      "2304:1536",
+      "1536:2048",
+      "2048:1536",
+      "1536:1920",
+      "1920:1536",
+      "1152:2048",
+      "2048:1152",
+    ],
+  }),
+
+  bria_fibo_edit_1_5: imageModel({
+    displayName: "FIBO Edit 1.5",
+    creditsPerUnit: 5,
+    promptMaxLength: 10000,
+    minImages: 1,
+    maxImages: 4,
+    ratios: [
+      "auto",
+      "1024:1024",
+      "768:1152",
+      "1152:768",
+      "768:1024",
+      "1024:768",
+      "768:960",
+      "960:768",
+      "576:1024",
+      "1024:576",
+    ],
+  }),
 }
 
 /** Union of all valid model IDs. */
@@ -1198,9 +2041,23 @@ export const MODEL_ALIASES: Partial<Record<string, Model>> = {
  * readable name in dashboards (e.g. settings usage charts).
  */
 const RUNWAY_USAGE_MODEL_LABELS: Record<string, string> = {
+  ad_localization: "Ad Localization",
+  enhance_frame_rate: "Enhance Frame Rate",
   gwm1_avatar_async_audio_to_video: "GWM-1 Avatar (audio to video)",
   gwm1_avatar_async_text_to_video: "GWM-1 Avatar (text to video)",
   gwm1_avatars: "GWM-1 Avatars",
+  magnific_precision_upscaler_v2: "Magnific Precision Upscaler",
+  marketing_stock_image: "Marketing Stock Image",
+  mirelo_sfx_2_0: "Mirelo SFX 2.0",
+  multi_shot_video: "Multi-Shot Video",
+  product_ad: "Product Ad",
+  product_campaign_image: "Product Campaign Image",
+  product_swap: "Product Swap",
+  product_ugc: "Product UGC",
+  recraft_v4_1_flash: "Recraft V4.1 Flash",
+  recraft_v4_1_vector: "Recraft V4.1 Vector",
+  ruby: "Ruby",
+  seed_audio: "Seed Audio 1.0",
 }
 
 // ---------------------------------------------------------------------------
@@ -1255,11 +2112,14 @@ export function promptTextIsRequired(modelId: string, inputCount: number): boole
 /** Pick the Runway endpoint for a model given the media that will be sent. */
 export function selectEndpoint(
   modelId: string,
-  assets: { type?: "image" | "video" }[],
+  assets: { type?: "image" | "video"; position?: "first" | "last" }[],
 ): EndpointType {
   const def = MODEL_REGISTRY[resolveModel(modelId)]
   const images = assets.filter((asset) => asset.type !== "video")
   const videos = assets.filter((asset) => asset.type === "video")
+  const hasKeyframe = images.some(
+    (asset) => asset.position === "first" || asset.position === "last",
+  )
 
   if (def.videoProfile === "wan") {
     return images.length > 0 ? "image_to_video" : "text_to_video"
@@ -1267,12 +2127,28 @@ export function selectEndpoint(
 
   if (def.videoProfile === "aleph2") return "video_to_video"
 
+  if (def.videoProfile === "kling4") {
+    if (videos.length > 0 && def.videoEndpoint) return def.videoEndpoint
+    if (hasKeyframe) return "image_to_video"
+    return def.textOnlyEndpoint ?? "text_to_video"
+  }
+
+  if (
+    def.videoProfile === "gemini_omni" &&
+    def.supportsLastFrame === true
+  ) {
+    if (videos.length > 0 && def.videoEndpoint) return def.videoEndpoint
+    if (hasKeyframe) return "image_to_video"
+    return def.textOnlyEndpoint ?? "text_to_video"
+  }
+
   if (
     videos.length > 0 &&
     def.videoEndpoint &&
     (def.videoProfile === "seedance" ||
       def.videoProfile === "hailuo" ||
-      def.videoProfile === "gemini_omni")
+      def.videoProfile === "gemini_omni" ||
+      def.videoProfile === "kling_omni")
   ) {
     return def.videoEndpoint
   }

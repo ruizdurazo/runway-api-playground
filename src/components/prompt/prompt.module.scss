@@ -465,3 +465,24 @@
   color: var(--muted-foreground);
   user-select: none;
 }
+
+.ratioOption {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ratioPreview {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+}
+
+.ratioPreviewShape {
+  background-color: currentColor;
+  border-radius: 1px;
+  opacity: 0.25;
+}

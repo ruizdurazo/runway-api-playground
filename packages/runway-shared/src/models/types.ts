@@ -23,6 +23,12 @@ export type VideoProfile =
   | "h3"
   | "gemini_omni"
   | "aleph2"
+  /** Kling 2.5 and 3.0: text or first/last frames. */
+  | "kling"
+  /** Kling O3: frames, image references, and video edits. */
+  | "kling_omni"
+  /** Kling 4.0 and 4.0 Flash: references plus optional frames and video edits. */
+  | "kling4"
 
 // ---------------------------------------------------------------------------
 // Input configurations
